@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>كاشير بروفيشنال (Cashier Pro) | نظام إدارة الكاشير والمبيعات لنظام Windows</title>
+
+  <!-- Google Fonts: Cairo & Tajawal for clean Arabic typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+            tajawal: ['Tajawal', 'sans-serif'],
+          },
+          colors: {
+            space: {
+              950: '#090c14',
+              900: '#0d111d',
+              800: '#111625',
+              700: '#182034',
+            },
+            gold: {
+              300: '#f3d27a',
+              400: '#e2be56',
+              500: '#d4af37',
+              600: '#b38f24',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-deep-space: #090c14;
+      --bg-card: #111625;
+      --bg-elevated: #161d30;
+      --gold-primary: #d4af37;
+      --gold-highlight: #f3d27a;
+      --text-main: #f4f6fb;
+      --text-muted: #9aa5be;
+      --border-gold: rgba(212, 175, 55, 0.26);
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-deep-space);
+      color: var(--text-main);
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 12%, rgba(212, 175, 55, 0.11), transparent 36%),
+        radial-gradient(circle at 85% 22%, rgba(56, 97, 196, 0.12), transparent 42%),
+        radial-gradient(circle at 50% 85%, rgba(212, 175, 55, 0.06), transparent 45%);
+    }
+
+    .glass-card {
+      background: linear-gradient(155deg, rgba(22, 29, 48, 0.84) 0%, rgba(13, 17, 29, 0.92) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(243, 210, 122, 0.14);
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(243, 210, 122, 0.52);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.58), 0 0 24px rgba(212, 175, 55, 0.12);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fff1be 0%, #f3d27a 45%, #d4af37 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f3d27a 0%, #d4af37 60%, #b58e22 100%);
+      color: #090c14;
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+      box-shadow: 0 12px 30px rgba(243, 210, 122, 0.42);
+    }
+
+    .btn-gold:active {
+      transform: translateY(0);
+    }
+
+    .btn-outline-gold {
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      background: rgba(17, 22, 37, 0.72);
+      color: #f3d27a;
+      transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+    }
+
+    .btn-outline-gold:hover {
+      background: rgba(212, 175, 55, 0.14);
+      border-color: #f3d27a;
+      transform: translateY(-2px);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .animate-float-slow {
+      animation: floatSlow 5.5s ease-in-out infinite;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(243, 210, 122, 0.22), rgba(212, 175, 55, 0.12));
+      border-color: #f3d27a;
+      color: #f3d27a;
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.18);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-gold-500 selection:text-space-950">
+
+  <!-- Toast / Status Notification Banner (replaces alert) -->
+  <div
+    id="toastBanner"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-3 rounded-2xl border border-gold-400/60 bg-space-800/95 px-5 py-3 text-sm font-semibold text-gold-300 shadow-2xl backdrop-blur-md"
+  >
+    <span id="toastMessage">تم النسخ بنجاح</span>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 border-b border-gold-500/20 bg-space-950/85 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+      <!-- Brand Logo & Title -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl border border-gold-400/50 bg-gradient-to-br from-space-700 to-space-900 shadow-inner">
+          <svg class="h-6 w-6 text-gold-400 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-lg font-extrabold tracking-tight gold-gradient-text sm:text-xl">كاشير بروفيشنال</span>
+            <span class="hidden rounded-full border border-gold-500/35 bg-gold-500/10 px-2 py-0.5 text-[11px] font-bold text-gold-300 sm:inline-block">Cashier Pro</span>
+          </div>
+          <p class="text-[11px] text-slate-400">نظام نقاط البيع وإدارة المحلات • Windows</p>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation Links -->
+      <nav class="hidden items-center gap-6 text-sm font-semibold text-slate-300 md:flex">
+        <a href="#features" class="hover:text-gold-300 transition-colors">المميزات</a>
+        <a href="#preview" class="hover:text-gold-300 transition-colors">معاينة الواجهة</a>
+        <a href="#install" class="hover:text-gold-300 transition-colors">التثبيت والتشغيل</a>
+        <a href="#contact" class="hover:text-gold-300 transition-colors">التواصل والدعم</a>
+      </nav>
+
+      <!-- Quick Action Button -->
+      <div class="flex items-center gap-2.5">
+        <a
+          href="https://en.uptodown.com/windows"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-gold inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold sm:px-4 sm:py-2.5 sm:text-sm"
+        >
+          <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          <span>تحميل من Uptodown</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- 1. HERO SECTION -->
+    <section class="relative overflow-hidden pt-10 pb-16 sm:pt-16 sm:pb-24">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <!-- Hero Right / Main Content -->
+          <div class="lg:col-span-7 text-right">
+            <div class="mb-4 inline-flex flex-wrap items-center gap-2 rounded-2xl border border-gold-500/35 bg-space-800/90 px-3.5 py-1.5 text-xs font-bold text-gold-300">
+              <span class="inline-block h-2 w-2 rounded-full bg-gold-400"></span>
+              <span>إصدار سطح المكتب لنظام Windows 10 / 11 (64-bit)</span>
+              <span class="text-slate-500">•</span>
+              <span class="text-slate-300">Electron Desktop App</span>
+            </div>
+
+            <h1 class="text-3xl font-black leading-tight text-white sm:text-5xl lg:text-[3.35rem]">
+              أدِر مبيعاتك وفواتيرك باحترافية مع
+              <span class="gold-gradient-text block mt-1">كاشير بروفيشنال (Cashier Pro)</span>
+            </h1>
+
+            <p class="mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+              تطبيق سطح مكتب متكامل مخصص للمحلات والأنشطة التجارية لتسريع حركة الكاشير، تنظيم الفواتير اليومية، إدارة حسابات الموظفين والصلاحيات، ومتابعة لوحة الإدارة من مكان واحد بتصميم داكن مريح للعين بلمسات ذهبية فاخرة.
+            </p>
+
+            <!-- Primary & Secondary CTA Buttons -->
+            <div class="mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center">
+              <a
+                href="https://en.uptodown.com/windows"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-gold inline-flex items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-base font-extrabold"
+              >
+                <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+                </svg>
+                <span>تحميل نسخة Windows من Uptodown</span>
+              </a>
+
+              <a
+                href="#contact"
+                class="btn-outline-gold inline-flex items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-base font-bold"
+              >
+                <svg class="h-5 w-5 shrink-0 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                </svg>
+                <span>تواصل وواتساب: 01208549411</span>
+              </a>
+            </div>
+
+            <!-- Secondary Uptodown Developer Note -->
+            <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                متاح للتنزيل المباشر عبر Uptodown
+              </span>
+              <a
+                href="https://developers.uptodown.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="underline decoration-gold-500/40 underline-offset-4 hover:text-gold-300 transition-colors"
+              >
+                بوابة مطوري Uptodown (developers.uptodown.com)
+              </a>
+            </div>
+          </div>
+
+          <!-- Hero Left / Visual Desktop Preview Card -->
+          <div class="lg:col-span-5">
+            <div class="glass-card animate-float-slow rounded-3xl p-5 sm:p-6">
+              <!-- Window Top Chrome -->
+              <div class="flex items-center justify-between border-b border-gold-500/20 pb-3.5">
+                <div class="flex items-center gap-2">
+                  <span class="h-3 w-3 rounded-full bg-rose-400/80"></span>
+                  <span class="h-3 w-3 rounded-full bg-gold-400/85"></span>
+                  <span class="h-3 w-3 rounded-full bg-emerald-400/80"></span>
+                </div>
+                <span class="text-xs font-bold text-gold-300">Cashier Pro • Windows Desktop</span>
+              </div>
+
+              <!-- Simulated POS Summary Inside Hero -->
+              <div class="mt-4 space-y-3.5">
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="rounded-2xl border border-gold-500/20 bg-space-900/90 p-3.5">
+                    <div class="text-[11px] text-slate-400">مبيعات اليوم</div>
+                    <div class="mt-1 text-lg font-extrabold gold-gradient-text">14,850 ج.م</div>
+                    <div class="mt-1 text-[11px] text-emerald-400">↑ حركة نشطة ومنتظمة</div>
+                  </div>
+                  <div class="rounded-2xl border border-gold-500/20 bg-space-900/90 p-3.5">
+                    <div class="text-[11px] text-slate-400">الفواتير الصادرة</div>
+                    <div class="mt-1 text-lg font-extrabold text-white">68 فاتورة</div>
+                    <div class="mt-1 text-[11px] text-gold-300">جاهزة للمراجعة والطباعة</div>
+                  </div>
+                </div>
+
+                <div class="rounded-2xl border border-gold-500/20 bg-space-900/90 p-4">
+                  <div class="flex items-center justify-between text-xs font-bold">
+                    <span class="text-gold-300">سلة الكاشير السريعة</span>
+                    <span class="rounded-lg bg-gold-500/15 px-2 py-0.5 text-gold-300">وضع الكاشير</span>
+                  </div>
+                  <div class="mt-3 space-y-2 text-xs">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                      <span class="text-slate-200">صنف رقم #102 × 2</span>
+                      <span class="font-bold text-gold-300">340.00 ج.م</span>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                      <span class="text-slate-200">صنف رقم #208 × 1</span>
+                      <span class="font-bold text-gold-300">195.00 ج.م</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-1 text-sm font-extrabold">
+                      <span class="text-white">الإجمالي المستحق</span>
+                      <span class="gold-gradient-text">535.00 ج.م</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between rounded-2xl border border-gold-500/25 bg-gold-500/10 px-4 py-3 text-xs">
+                  <span class="font-bold text-gold-300">دعم فني ومباشر: 01208549411</span>
+                  <span class="text-slate-300">حزمة تثبيت ويندوز</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. FEATURES SECTION -->
+    <section id="features" class="py-14 sm:py-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl">
+          <span class="text-xs font-extrabold tracking-wider text-gold-400 uppercase">إمكانيات التطبيق</span>
+          <h2 class="mt-2 text-2xl font-black text-white sm:text-4xl">
+            كل ما يحتاجه محلك في <span class="gold-gradient-text">واجهة واحدة سريعة</span>
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
+            صُمم كاشير بروفيشنال ليجمع بين سهولة البيع اليومي وتنظيم الحسابات والرقابة الإدارية بأسلوب عملي واضح.
+          </p>
+        </div>
+
+        <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <!-- Feature 1: POS Sales -->
+          <article class="glass-card rounded-3xl p-6">
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/40 bg-gold-500/10 text-gold-300">
+              <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+            </div>
+            <h3 class="mt-5 text-lg font-extrabold text-white">نقاط بيع سريعة (POS)</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-300">
+              إتمام عمليات البيع اليومية بوضوح وسرعة، مع حساب الفواتير وتقليل الأخطاء أثناء أوقات الذروة داخل المحل.
+            </p>
+          </article>
+
+          <!-- Feature 2: Invoice Management -->
+          <article class="glass-card rounded-3xl p-6">
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/40 bg-gold-500/10 text-gold-300">
+              <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <h3 class="mt-5 text-lg font-extrabold text-white">إدارة الفواتير والعمليات</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-300">
+              تنظيم ومتابعة الفواتير وحركة البيع اليومية بشكل منسق يسهل الرجوع إليه ومطابقة الحسابات في نهاية اليوم.
+            </p>
+          </article>
+
+          <!-- Feature 3: User Accounts & Permissions -->
+          <article class="glass-card rounded-3xl p-6">
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/40 bg-gold-500/10 text-gold-300">
+              <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+            </div>
+            <h3 class="mt-5 text-lg font-extrabold text-white">حسابات المستخدمين والصلاحيات</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-300">
+              فصل دخول المستخدمين وحماية الإعدادات الحساسة بحيث يعمل كل كاشير ضمن الصلاحيات المحددة له فقط.
+            </p>
+          </article>
+
+          <!-- Feature 4: Admin Dashboard -->
+          <article class="glass-card rounded-3xl p-6">
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/40 bg-gold-500/10 text-gold-300">
+              <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
+              </svg>
+            </div>
+            <h3 class="mt-5 text-lg font-extrabold text-white">لوحة إدارة شاملة</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-300">
+              متابعة مركزية لحالة النشاط والعمليات والإعدادات من لوحة تحكم منظمة تمنح صاحب النشاط رؤية واضحة.
+            </p>
+          </article>
+
+          <!-- Feature 5: Eye-Friendly Dark & Gold UI -->
+          <article class="glass-card rounded-3xl p-6">
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/40 bg-gold-500/10 text-gold-300">
+              <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+              </svg>
+            </div>
+            <h3 class="mt-5 text-lg font-extrabold text-white">واجهة داكنة بلمسات ذهبية مريحة للعين</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-300">
+              ألوان فضاء داكنة مدروسة مع تباين ذهبي واضح يقلل إجهاد العين أثناء ساعات العمل الطويلة في المحل.
+            </p>
+          </article>
+
+          <!-- Feature 6: Desktop Windows Stability -->
+          <article class="glass-card rounded-3xl p-6">
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-gold-400/40 bg-gold-500/10 text-gold-300">
+              <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <h3 class="mt-5 text-lg font-extrabold text-white">تطبيق مكتبي مستقل لنظام Windows</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-300">
+              يعمل كتطبيق سطح مكتب مستقل مبني بتقنية Electron ليوفر تجربة استخدام مستقرة ومباشرة على أجهزة Windows.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE UI SHOWCASE / PREVIEW SECTION -->
+    <section id="preview" class="py-14 sm:py-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div>
+            <span class="text-xs font-extrabold tracking-wider text-gold-400 uppercase">جولة بصرية في الواجهة</span>
+            <h2 class="mt-2 text-2xl font-black text-white sm:text-4xl">
+              معاينة شاشات <span class="gold-gradient-text">كاشير بروفيشنال</span>
+            </h2>
+          </div>
+          <p class="max-w-md text-xs leading-relaxed text-slate-400 sm:text-sm">
+            ملاحظة: البطاقات التالية معاينة بصرية توضيحية بتصميم التطبيق الداكن والذهبي، ويمكن استبدالها بسهولة بلقطات الشاشة الفعلية من جهازك بعد التثبيت.
+          </p>
+        </div>
+
+        <!-- Interactive Screen Switcher Tabs -->
+        <div class="mt-8 flex flex-wrap gap-2.5" role="tablist" aria-label="شاشات معاينة التطبيق">
+          <button
+            type="button"
+            data-screen="login"
+            class="tab-btn active rounded-xl border border-gold-500/30 bg-space-800/80 px-4 py-2.5 text-xs font-bold text-slate-300 transition-all sm:text-sm"
+          >
+            1. شاشة تسجيل الدخول
+          </button>
+          <button
+            type="button"
+            data-screen="pos"
+            class="tab-btn rounded-xl border border-gold-500/30 bg-space-800/80 px-4 py-2.5 text-xs font-bold text-slate-300 transition-all sm:text-sm"
+          >
+            2. شاشة الكاشير (POS)
+          </button>
+          <button
+            type="button"
+            data-screen="invoices"
+            class="tab-btn rounded-xl border border-gold-500/30 bg-space-800/80 px-4 py-2.5 text-xs font-bold text-slate-300 transition-all sm:text-sm"
+          >
+            3. إدارة الفواتير
+          </button>
+          <button
+            type="button"
+            data-screen="admin"
+            class="tab-btn rounded-xl border border-gold-500/30 bg-space-800/80 px-4 py-2.5 text-xs font-bold text-slate-300 transition-all sm:text-sm"
+          >
+            4. لوحة الإدارة والصلاحيات
+          </button>
+        </div>
+
+        <!-- Active Stage + 4 Preview Cards Grid -->
+        <div class="mt-6 grid gap-6 lg:grid-cols-12">
+          <!-- Main Interactive Preview Stage -->
+          <div class="glass-card lg:col-span-7 rounded-3xl p-6 sm:p-7">
+            <div class="flex items-center justify-between border-b border-gold-500/20 pb-4">
+              <div>
+                <span id="stageBadge" class="rounded-lg bg-gold-500/15 px-2.5 py-1 text-xs font-bold text-gold-300">شاشة الدخول</span>
+                <h3 id="stageTitle" class="mt-2 text-xl font-extrabold text-white">تسجيل دخول آمن للمستخدمين والصلاحيات</h3>
+              </div>
+              <span class="hidden rounded-xl border border-gold-500/25 bg-space-900 px-3 py-1.5 text-xs font-semibold text-slate-300 sm:inline-block">
+                معاينة تفاعلية
+              </span>
+            </div>
+
+            <p id="stageDesc" class="mt-4 text-sm leading-relaxed text-slate-300">
+              تتيح شاشة الدخول للمدير أو الكاشير فتح الجلسة بوضوح، مع تحديد الصلاحيات المناسبة لكل حساب لتنظيم العمل اليومي.
+            </p>
+
+            <div id="stageMockup" class="mt-5 rounded-2xl border border-gold-500/25 bg-space-950/90 p-5">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- 4 Screen Summary Cards -->
+          <div class="grid gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+            <div data-select-screen="login" class="glass-card cursor-pointer rounded-2xl p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-extrabold text-gold-300">شاشة تسجيل الدخول</span>
+                <span class="text-xs text-slate-400">حسابات وصلاحيات</span>
+              </div>
+              <p class="mt-1.5 text-xs leading-relaxed text-slate-300">
+                دخول منظم لحسابات الإدارة والكاشير مع واجهة داكنة هادئة.
+              </p>
+            </div>
+
+            <div data-select-screen="pos" class="glass-card cursor-pointer rounded-2xl p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-extrabold text-gold-300">شاشة الكاشير (POS)</span>
+                <span class="text-xs text-slate-400">بيع سريع</span>
+              </div>
+              <p class="mt-1.5 text-xs leading-relaxed text-slate-300">
+                إضافة الأصناف، احتساب الإجماليات، وإتمام الفاتورة بخطوات سريعة.
+              </p>
+            </div>
+
+            <div data-select-screen="invoices" class="glass-card cursor-pointer rounded-2xl p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-extrabold text-gold-300">إدارة الفواتير</span>
+                <span class="text-xs text-slate-400">سجل العمليات</span>
+              </div>
+              <p class="mt-1.5 text-xs leading-relaxed text-slate-300">
+                مراجعة الفواتير المسجلة وتنظيم حركة البيع اليومية بسهولة.
+              </p>
+            </div>
+
+            <div data-select-screen="admin" class="glass-card cursor-pointer rounded-2xl p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-extrabold text-gold-300">لوحة الإدارة</span>
+                <span class="text-xs text-slate-400">رقابة ومتابعة</span>
+              </div>
+              <p class="mt-1.5 text-xs leading-relaxed text-slate-300">
+                إدارة المستخدمين ومتابعة المؤشرات الأساسية للنشاط التجاري.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. INSTALLATION & WINDOWS SMARTSCREEN GUIDE + SYSTEM REQUIREMENTS -->
+    <section id="install" class="py-14 sm:py-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="grid gap-8 lg:grid-cols-12">
+          <!-- Installation & SmartScreen Steps -->
+          <div class="glass-card lg:col-span-7 rounded-3xl p-6 sm:p-8">
+            <span class="text-xs font-extrabold tracking-wider text-gold-400 uppercase">خطوات التشغيل</span>
+            <h2 class="mt-2 text-2xl font-black text-white sm:text-3xl">
+              طريقة التحميل والتثبيت وتجاوز <span class="gold-gradient-text">Windows SmartScreen</span>
+            </h2>
+
+            <ol class="mt-6 space-y-4">
+              <li class="flex items-start gap-3.5 rounded-2xl border border-gold-500/15 bg-space-900/75 p-4">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold-500/20 text-xs font-black text-gold-300">1</span>
+                <div>
+                  <h3 class="text-sm font-extrabold text-white sm:text-base">تحميل حزمة التثبيت من Uptodown</h3>
+                  <p class="mt-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                    اضغط على زر التحميل من Uptodown واحفظ ملف التثبيت على جهاز الويندوز الخاص بك.
+                  </p>
+                </div>
+              </li>
+
+              <li class="flex items-start gap-3.5 rounded-2xl border border-gold-500/15 bg-space-900/75 p-4">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold-500/20 text-xs font-black text-gold-300">2</span>
+                <div>
+                  <h3 class="text-sm font-extrabold text-white sm:text-base">تشغيل ملف التثبيت (.exe)</h3>
+                  <p class="mt-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                    شغّل ملف التثبيت واتبع التعليمات حتى يكتمل إعداد التطبيق على جهازك.
+                  </p>
+                </div>
+              </li>
+
+              <li class="flex items-start gap-3.5 rounded-2xl border border-gold-400/35 bg-gold-500/10 p-4">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold-400 text-xs font-black text-space-950">3</span>
+                <div>
+                  <h3 class="text-sm font-extrabold text-gold-300 sm:text-base">ماذا تفعل عند ظهور رسالة Windows SmartScreen؟</h3>
+                  <p class="mt-1 text-xs leading-relaxed text-slate-200 sm:text-sm">
+                    عند تشغيل ملف <code class="rounded bg-space-950 px-1.5 py-0.5 text-gold-300">.exe</code> لأول مرة على جهاز جديد، قد يظهر تنبيه حماية من ويندوز؛ اضغط على
+                    <strong class="text-gold-300">More info</strong> ثم اضغط على
+                    <strong class="text-gold-300">Run anyway</strong> لمتابعة التشغيل بشكل طبيعي.
+                  </p>
+                </div>
+              </li>
+
+              <li class="flex items-start gap-3.5 rounded-2xl border border-gold-500/15 bg-space-900/75 p-4">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold-500/20 text-xs font-black text-gold-300">4</span>
+                <div>
+                  <h3 class="text-sm font-extrabold text-white sm:text-base">بدء الاستخدام والنسخ الاحتياطي</h3>
+                  <p class="mt-1 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                    افتح كاشير بروفيشنال من سطح المكتب أو قائمة ابدأ، سجل دخولك، واحرص على أخذ نسخة احتياطية دورية لبياناتك.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <!-- System Requirements & Uptodown Card -->
+          <div class="flex flex-col gap-6 lg:col-span-5">
+            <div class="glass-card rounded-3xl p-6 sm:p-7">
+              <span class="text-xs font-extrabold tracking-wider text-gold-400 uppercase">متطلبات التشغيل</span>
+              <h3 class="mt-2 text-xl font-extrabold text-white">توافق النظام والجهاز</h3>
+
+              <ul class="mt-5 space-y-3 text-sm text-slate-300">
+                <li class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                  <span class="text-slate-400">نظام التشغيل</span>
+                  <span class="font-bold text-white">Windows 10 / Windows 11</span>
+                </li>
+                <li class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                  <span class="text-slate-400">المعمارية</span>
+                  <span class="font-bold text-gold-300">64-bit</span>
+                </li>
+                <li class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                  <span class="text-slate-400">التخزين</span>
+                  <span class="font-bold text-white">مساحة كافية للتثبيت والبيانات</span>
+                </li>
+                <li class="flex items-center justify-between">
+                  <span class="text-slate-400">منصة التوزيع</span>
+                  <span class="font-bold text-gold-300">Uptodown Windows</span>
+                </li>
+              </ul>
+
+              <a
+                href="https://en.uptodown.com/windows"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-gold mt-6 flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-extrabold"
+              >
+                <span>الانتقال إلى صفحة التحميل في Uptodown</span>
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6">
+              <h4 class="text-base font-extrabold text-gold-300">نصيحة مهمة قبل التشغيل</h4>
+              <p class="mt-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                إذا كنت تستلم النسخة من خلال ملف مضغوط (<code class="text-gold-300">ZIP</code> / <code class="text-gold-300">RAR</code>)، فقم بفك الضغط عنه بالكامل أولًا ثم شغّل ملف التثبيت <code class="text-gold-300">.exe</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. CONTACT & WHATSAPP SECTION -->
+    <section id="contact" class="py-14 sm:py-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="glass-card rounded-3xl p-6 sm:p-10">
+          <div class="grid gap-8 lg:grid-cols-12 lg:items-start">
+            <!-- Direct Contact Info -->
+            <div class="lg:col-span-5">
+              <span class="text-xs font-extrabold tracking-wider text-gold-400 uppercase">التواصل المباشر</span>
+              <h2 class="mt-2 text-2xl font-black text-white sm:text-3xl">
+                تواصل معنا لطلب النسخة أو الاستفسار
+              </h2>
+              <p class="mt-3 text-sm leading-relaxed text-slate-300">
+                يمكنك مراسلتنا مباشرة عبر واتساب أو الاتصال الهاتفي أو نسخ رقم التواصل بنقرة واحدة.
+              </p>
+
+              <!-- Phone Display & Copy Button -->
+              <div class="mt-6 rounded-2xl border border-gold-500/30 bg-space-900/90 p-4">
+                <div class="text-xs text-slate-400">رقم التواصل والواتساب</div>
+                <div class="mt-1.5 flex items-center justify-between gap-3">
+                  <span id="phoneNumberText" dir="ltr" class="text-xl font-black tracking-wider text-gold-300">01208549411</span>
+                  <button
+                    type="button"
+                    id="copyPhoneBtn"
+                    class="rounded-xl border border-gold-400/40 bg-gold-500/15 px-3.5 py-2 text-xs font-extrabold text-gold-300 hover:bg-gold-500/25 transition-colors"
+                  >
+                    نسخ الرقم
+                  </button>
+                </div>
+              </div>
+
+              <!-- Direct WhatsApp & Call Links -->
+              <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                <a
+                  href="https://wa.me/201208549411"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-gold flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold"
+                >
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                  <span>واتساب مباشر</span>
+                </a>
+
+                <a
+                  href="tel:01208549411"
+                  class="btn-outline-gold flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-extrabold"
+                >
+                  <svg class="h-5 w-5 text-gold-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                  </svg>
+                  <span>اتصال هاتفي</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Quick Inquiry Form -> Opens WhatsApp with filled message -->
+            <div class="lg:col-span-7">
+              <form id="whatsappInquiryForm" class="space-y-4 rounded-2xl border border-gold-500/20 bg-space-900/75 p-5 sm:p-6">
+                <h3 class="text-lg font-extrabold text-white">أرسل استفسارك مباشرة إلى واتساب</h3>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label for="senderName" class="block text-xs font-bold text-slate-300">الاسم أو اسم المحل</label>
+                    <input
+                      type="text"
+                      id="senderName"
+                      name="senderName"
+                      placeholder="مثال: متجر النور"
+                      class="mt-1.5 w-full rounded-xl border border-gold-500/25 bg-space-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-gold-400 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label for="inquiryTopic" class="block text-xs font-bold text-slate-300">نوع الطلب</label>
+                    <select
+                      id="inquiryTopic"
+                      name="inquiryTopic"
+                      class="mt-1.5 w-full rounded-xl border border-gold-500/25 bg-space-950 px-3.5 py-2.5 text-sm text-white focus:border-gold-400 focus:outline-none"
+                    >
+                      <option value="الاستفسار عن تحميل وتثبيت كاشير بروفيشنال (Cashier Pro)">تحميل وتثبيت التطبيق على ويندوز</option>
+                      <option value="الاستفسار عن مميزات الكاشير والفواتير والصلاحيات">الاستفسار عن المميزات والشاشات</option>
+                      <option value="طلب مساعدة ودعم فني لتشغيل البرنامج">طلب دعم فني للتشغيل</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="inquiryMessage" class="block text-xs font-bold text-slate-300">تفاصيل الرسالة</label>
+                  <textarea
+                    id="inquiryMessage"
+                    name="inquiryMessage"
+                    rows="3"
+                    placeholder="اكتب رسالتك أو استفسارك هنا..."
+                    class="mt-1.5 w-full rounded-xl border border-gold-500/25 bg-space-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-gold-400 focus:outline-none"
+                  ></textarea>
+                </div>
+
+                <button
+                  type="submit"
+                  class="btn-gold flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-extrabold sm:text-base"
+                >
+                  <span>إرسال الرسالة عبر واتساب</span>
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                  </svg>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 6. FOOTER -->
+  <footer class="border-t border-gold-500/20 bg-space-950/95 py-8">
+    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-center sm:flex-row sm:px-6 sm:text-right lg:px-8">
+      <div>
+        <div class="text-sm font-extrabold gold-gradient-text">كاشير بروفيشنال (Cashier Pro)</div>
+        <p class="mt-1 text-xs text-slate-400">
+          تواصل مباشر: <a href="tel:01208549411" class="font-bold text-gold-300 hover:underline">01208549411</a>
+          •
+          <a href="https://wa.me/201208549411" target="_blank" rel="noopener noreferrer" class="font-bold text-gold-300 hover:underline">واتساب</a>
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-400">
+        <a
+          href="https://en.uptodown.com/windows"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rounded-xl border border-gold-500/30 bg-space-800 px-3.5 py-2 font-bold text-gold-300 hover:border-gold-400 transition-colors"
+        >
+          تحميل من Uptodown
+        </a>
+        <span>© <span id="copyrightYear">2026</span> كاشير بروفيشنال. جميع الحقوق محفوظة.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Dynamic copyright year
+      const yearEl = document.getElementById('copyrightYear');
+      if (yearEl) {
+        yearEl.textContent = String(new Date().getFullYear());
+      }
+
+      // Toast helper
+      const toastBanner = document.getElementById('toastBanner');
+      const toastMessage = document.getElementById('toastMessage');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        if (!toastBanner || !toastMessage) return;
+        toastMessage.textContent = msg;
+        toastBanner.classList.remove('hidden');
+        toastBanner.classList.add('flex');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastBanner.classList.add('hidden');
+          toastBanner.classList.remove('flex');
+        }, 2800);
+      }
+
+      // Copy phone number (01208549411) with fallback execCommand
+      const copyBtn = document.getElementById('copyPhoneBtn');
+      const phoneNumber = '01208549411';
+
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          try {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = phoneNumber;
+            tempInput.setAttribute('readonly', '');
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('تم نسخ الرقم 01208549411 إلى الحافظة');
+          } catch (err) {
+            showToast('الرقم: 01208549411');
+          }
+        });
+      }
+
+      // Interactive UI Showcase Switcher
+      const screens = {
+        login: {
+          badge: 'شاشة الدخول',
+          title: 'تسجيل دخول آمن للمستخدمين والصلاحيات',
+          desc: 'دخول منظم لحسابات الكاشير والإدارة مع واجهة داكنة مريحة للعين وحماية للصلاحيات.',
+          html: `
+            <div class="grid gap-4 sm:grid-cols-2 items-center">
+              <div class="space-y-3">
+                <div class="rounded-xl border border-gold-500/25 bg-space-900 p-3 text-xs">
+                  <div class="text-slate-400">اسم المستخدم</div>
+                  <div class="mt-1 font-bold text-white">cashier_main</div>
+                </div>
+                <div class="rounded-xl border border-gold-500/25 bg-space-900 p-3 text-xs">
+                  <div class="text-slate-400">كلمة المرور</div>
+                  <div class="mt-1 font-bold tracking-widest text-gold-300">••••••••</div>
+                </div>
+                <div class="rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 py-2.5 text-center text-xs font-extrabold text-space-950">
+                  دخول إلى النظام
+                </div>
+              </div>
+              <div class="rounded-2xl border border-gold-500/20 bg-space-900/80 p-4 text-xs space-y-2">
+                <div class="font-extrabold text-gold-300">إدارة الأدوار</div>
+                <p class="text-slate-300 leading-relaxed">تحديد صلاحيات كل مستخدم بوضوح بين شاشة الكاشير ولوحة الإدارة.</p>
+              </div>
+            </div>
+          `,
+        },
+        pos: {
+          badge: 'شاشة الكاشير (POS)',
+          title: 'إتمام عمليات البيع اليومية بسرعة وسلاسة',
+          desc: 'إضافة العناصر، مراجعة الكميات والأسعار، واحتساب إجمالي الفاتورة في واجهة عملية سريعة.',
+          html: `
+            <div class="space-y-3 text-xs">
+              <div class="flex items-center justify-between rounded-xl border border-gold-500/20 bg-space-900 px-3.5 py-2.5">
+                <span class="font-bold text-white">منتج #01 — عبوة قياسية</span>
+                <span class="font-extrabold text-gold-300">120.00 ج.م</span>
+              </div>
+              <div class="flex items-center justify-between rounded-xl border border-gold-500/20 bg-space-900 px-3.5 py-2.5">
+                <span class="font-bold text-white">منتج #04 — حزمة متجر</span>
+                <span class="font-extrabold text-gold-300">250.00 ج.م</span>
+              </div>
+              <div class="flex items-center justify-between rounded-xl border border-gold-400/40 bg-gold-500/10 px-4 py-3">
+                <span class="font-extrabold text-white">إجمالي الفاتورة</span>
+                <span class="text-sm font-black text-gold-300">370.00 ج.م</span>
+              </div>
+            </div>
+          `,
+        },
+        invoices: {
+          badge: 'إدارة الفواتير',
+          title: 'سجل منظم للفواتير وحركة العمليات',
+          desc: 'الوصول السريع إلى الفواتير المسجلة ومتابعة تفاصيل المعاملات اليومية بوضوح.',
+          html: `
+            <div class="space-y-2.5 text-xs">
+              <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-space-900 px-3.5 py-2.5">
+                <span class="font-bold text-gold-300">فاتورة #INV-1042</span>
+                <span class="text-slate-300">مكتملة</span>
+                <span class="font-bold text-white">640.00 ج.م</span>
+              </div>
+              <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-space-900 px-3.5 py-2.5">
+                <span class="font-bold text-gold-300">فاتورة #INV-1041</span>
+                <span class="text-slate-300">مكتملة</span>
+                <span class="font-bold text-white">290.00 ج.م</span>
+              </div>
+              <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-space-900 px-3.5 py-2.5">
+                <span class="font-bold text-gold-300">فاتورة #INV-1040</span>
+                <span class="text-slate-300">مكتملة</span>
+                <span class="font-bold text-white">485.00 ج.م</span>
+              </div>
+            </div>
+          `,
+        },
+        admin: {
+          badge: 'لوحة الإدارة',
+          title: 'متابعة مركزية للحسابات والإعدادات',
+          desc: 'لوحة تحكم تمنح صاحب النشاط متابعة واضحة للمستخدمين وإعدادات النظام اليومية.',
+          html: `
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="rounded-xl border border-gold-500/25 bg-space-900 p-3.5">
+                <div class="text-slate-400">الحسابات النشطة</div>
+                <div class="mt-1 text-base font-black text-gold-300">مستخدمو النظام</div>
+              </div>
+              <div class="rounded-xl border border-gold-500/25 bg-space-900 p-3.5">
+                <div class="text-slate-400">الوضع البصري</div>
+                <div class="mt-1 text-base font-black text-white">داكن وذهبي</div>
+              </div>
+            </div>
+          `,
+        },
+      };
+
+      const stageBadge = document.getElementById('stageBadge');
+      const stageTitle = document.getElementById('stageTitle');
+      const stageDesc = document.getElementById('stageDesc');
+      const stageMockup = document.getElementById('stageMockup');
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      const selectCards = document.querySelectorAll('[data-select-screen]');
+
+      function activateScreen(key) {
+        const data = screens[key];
+        if (!data) return;
+
+        if (stageBadge) stageBadge.textContent = data.badge;
+        if (stageTitle) stageTitle.textContent = data.title;
+        if (stageDesc) stageDesc.textContent = data.desc;
+        if (stageMockup) stageMockup.innerHTML = data.html;
+
+        tabButtons.forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-screen') === key);
+        });
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', function () {
+          activateScreen(btn.getAttribute('data-screen'));
+        });
+      });
+
+      selectCards.forEach((card) => {
+        card.addEventListener('click', function () {
+          const key = card.getAttribute('data-select-screen');
+          activateScreen(key);
+          if (stageBadge) {
+            stageBadge.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+      });
+
+      // Initialize default screen
+      activateScreen('login');
+
+      // WhatsApp Inquiry Form Handler
+      const form = document.getElementById('whatsappInquiryForm');
+      if (form) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const nameInput = document.getElementById('senderName');
+          const topicSelect = document.getElementById('inquiryTopic');
+          const messageInput = document.getElementById('inquiryMessage');
+
+          const senderName = nameInput ? nameInput.value.trim() : '';
+          const topic = topicSelect ? topicSelect.value : 'استفسار عن كاشير بروفيشنال';
+          const message = messageInput ? messageInput.value.trim() : '';
+
+          const lines = [
+            'مرحبًا، أود التواصل بخصوص تطبيق كاشير بروفيشنال (Cashier Pro):',
+            senderName ? `الاسم / النشاط: ${senderName}` : null,
+            `الموضوع: ${topic}`,
+            message ? `التفاصيل: ${message}` : null,
+          ].filter(Boolean);
+
+          const encodedText = encodeURIComponent(lines.join('\n'));
+          const waUrl = `https://wa.me/201208549411?text=${encodedText}`;
+          window.open(waUrl, '_blank', 'noopener,noreferrer');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
